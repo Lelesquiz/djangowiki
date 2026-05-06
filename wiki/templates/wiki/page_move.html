@@ -22,13 +22,20 @@
   {% endif %}
 </div>
 
-<form method="post" style="max-width:400px">
+<form method="post" style="max-width:480px">
   {% csrf_token %}
   <div class="form-group">
-    <label for="{{ form.new_parent.id_for_label }}">{{ form.new_parent.label }}</label>
-    {{ form.new_parent }}
+    <label for="id_new_parent">Nuovo padre</label>
+    <select name="new_parent" id="id_new_parent" style="font-family:monospace">
+      <option value=""{% if not form.new_parent.value %} selected{% endif %}>(radice — nessun padre)</option>
+      {% for item in tree_choices %}
+        <option value="{{ item.page.pk }}"{% if form.new_parent.value == item.page.pk|stringformat:"s" %} selected{% endif %}>{{ item.label }}</option>
+      {% endfor %}
+    </select>
     <p class="form-hint">Seleziona "(radice — nessun padre)" per portare la pagina al primo livello.</p>
-    {% if form.new_parent.errors %}<ul class="errorlist">{% for e in form.new_parent.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% if form.new_parent.errors %}
+      <ul class="errorlist">{% for e in form.new_parent.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+    {% endif %}
   </div>
 
   <div style="display:flex;gap:0.75rem;margin-top:1.5rem">

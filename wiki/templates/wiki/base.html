@@ -16,6 +16,14 @@
       grid-template-columns: 240px 1fr;
       grid-template-rows: auto 1fr;
       min-height: 100vh;
+      transition: grid-template-columns 0.2s ease;
+    }
+    body.sidebar-hidden {
+      grid-template-columns: 0 1fr;
+    }
+    body.sidebar-hidden nav.sidebar {
+      overflow: hidden;
+      border-right: none;
     }
 
     /* Header */
@@ -32,6 +40,35 @@
     header a:hover { color: #fff; }
     header .brand { font-weight: 700; font-size: 1rem; color: #fff; margin-right: auto; }
     header .user { font-size: 0.8rem; color: #94a3b8; }
+
+    /* Sidebar toggle tab */
+    #sidebar-toggle-btn {
+      position: fixed;
+      top: 20%;
+      left: 240px;
+      transform: translateY(-50%) translateX(-50%);
+      transition: left 0.2s ease;
+      z-index: 200;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 0 6px 6px 0;
+      width: 16px;
+      height: 48px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+      font-size: 0.6rem;
+      padding: 0;
+      box-shadow: 2px 0 6px rgba(0,0,0,0.08);
+    }
+    #sidebar-toggle-btn:hover { background: #f1f5f9; color: #1e293b; }
+    body.sidebar-hidden #sidebar-toggle-btn {
+      left: 0;
+      transform: translateY(-50%) translateX(0);
+      border-radius: 0 6px 6px 0;
+    }
 
     /* Sidebar */
     nav.sidebar {
@@ -90,9 +127,13 @@
       text-overflow: ellipsis;
     }
     .sidebar-link.current { color: #1e40af; font-weight: 600; }
+    .sidebar-row:has(.sidebar-link.current) {
+      background: #dbeafe;
+      border-left: 3px solid #3b82f6;
+    }
 
     /* Main */
-    main { padding: 2rem 2.5rem; overflow-y: auto; max-width: 860px; }
+    main { padding: 2rem 2.5rem; max-width: 860px; }
 
     /* Breadcrumb */
     .breadcrumb {
@@ -189,7 +230,23 @@
     .wiki-content th { background: #f8fafc; font-weight: 600; }
     .wiki-content hr { border: none; border-top: 1px solid #e2e8f0; margin: 1.5rem 0; }
     .wiki-content img { max-width: 100%; border-radius: 4px; }
+    .wiki-content .wiki-img-small { max-width: 200px; height: auto; }
+    .wiki-content .wiki-img-mid   { max-width: 400px; height: auto; }
+    .wiki-content .wiki-img-large { max-width: 800px; height: auto; }
     .wiki-content a.wiki-broken-link { color: #dc2626; text-decoration: underline dotted; cursor: not-allowed; }
+    .wiki-content .wiki-broken-image { color: #dc2626; font-size: 0.85rem; }
+
+    /* Image manager */
+    .image-manager { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #e2e8f0; }
+    .image-manager-title { font-size: 0.9rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 1rem; }
+    .image-grid { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .image-card { border: 1px solid #e2e8f0; border-radius: 6px; overflow: hidden; width: 140px; background: #fff; }
+    .image-preview { height: 90px; display: flex; align-items: center; justify-content: center; background: #f8fafc; overflow: hidden; }
+    .image-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .image-card-footer { padding: 0.4rem 0.5rem; display: flex; align-items: center; gap: 0.25rem; border-top: 1px solid #e2e8f0; }
+    .image-ref { font-size: 0.7rem; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; color: #334155; }
+    .image-ref:hover { color: #3b82f6; }
+    .image-delete-btn { padding: 0.1rem 0.4rem; font-size: 0.85rem; line-height: 1; }
 
     /* Children list */
     .children-section { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #e2e8f0; }
@@ -219,8 +276,17 @@
     .form-hint { font-size: 0.78rem; color: #6b7280; margin-top: 0.25rem; }
     .errorlist { list-style: none; color: #dc2626; font-size: 0.8rem; margin-top: 0.25rem; }
 
+    /* Main column wrapper */
+    .main-column {
+      grid-column: 2;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
     /* Messages */
-    .messages { grid-column: 2; padding: 0.75rem 2.5rem 0; }
+    .messages { padding: 0.75rem 2.5rem 0; }
     .message {
       padding: 0.6rem 1rem;
       border-radius: 4px;
@@ -270,6 +336,7 @@
   {% endif %}
 </header>
 
+<button id="sidebar-toggle-btn" title="Mostra/Nascondi sidebar">&#10094;</button>
 <nav class="sidebar">
   <div class="sidebar-title">Pagine</div>
   {% if user.is_authenticated %}
@@ -297,7 +364,7 @@
   {% endfor %}
 </nav>
 
-<div style="display: contents">
+<div class="main-column">
   {% if messages %}
     <div class="messages">
       {% for message in messages %}
@@ -313,6 +380,20 @@
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {
+    // Sidebar hide/show
+    const body = document.body;
+    const toggleBtn = document.getElementById('sidebar-toggle-btn');
+    function updateIcon() {
+      toggleBtn.innerHTML = body.classList.contains('sidebar-hidden') ? '&#10095;' : '&#10094;';
+    }
+    if (localStorage.getItem('sidebarHidden') === '1') body.classList.add('sidebar-hidden');
+    updateIcon();
+    toggleBtn.addEventListener('click', () => {
+      const hidden = body.classList.toggle('sidebar-hidden');
+      localStorage.setItem('sidebarHidden', hidden ? '1' : '0');
+      updateIcon();
+    });
+
     const items = Array.from(document.querySelectorAll('.sidebar-item'));
 
     // Slugs whose children are expanded
@@ -358,5 +439,7 @@
     render();
   });
 </script>
+
+{% block extra_js %}{% endblock %}
 </body>
 </html>

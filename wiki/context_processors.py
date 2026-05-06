@@ -15,6 +15,7 @@ def sidebar_tree(request):
     # Collect ancestor slugs so the path to the current page is expanded
     ancestor_slugs = set()
     if current_slug:
+        ancestor_slugs.add(current_slug)  # espande la pagina corrente per mostrarne i figli
         by_slug = {p.slug: p for p in all_pages}
         node = by_slug.get(current_slug)
         while node and node.parent_id is not None:

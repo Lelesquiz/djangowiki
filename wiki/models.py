@@ -4,6 +4,14 @@ from django.db.models import Max
 from django.utils.text import slugify
 
 
+def _image_upload_path(instance, filename):
+    return f"wiki/pages/{instance.page_id}/{filename}"
+
+
+def _attachment_upload_path(instance, filename):
+    return f"wiki/pages/{instance.page_id}/attachments/{filename}"
+
+
 class Page(models.Model):
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, unique=True, blank=True)
@@ -116,6 +124,49 @@ class Page(models.Model):
             result.append(node)
             queue.extend(node.children.all())
         return result
+
+
+class PageImage(models.Model):
+    page = models.ForeignKey(Page, on_delete=models.CASCADE, related_name="images")
+    file = models.FileField(upload_to=_image_upload_path)
+    name = models.CharField(max_length=200)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    uploaded_by = models.ForeignKey(
+        User, null=True, on_delete=models.SET_NULL, related_name="uploaded_images"
+    )
+
+    class Meta:
+        unique_together = [("page", "name")]
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.page.title}/{self.name}"
+
+    def delete(self, *args, **kwargs):
+        self.file.delete(save=False)
+        super().delete(*args, **kwargs)
+
+
+class PageAttachment(models.Model):
+    page = models.ForeignKey(Page, on_delete=models.CASCADE, related_name="attachments")
+    file = models.FileField(upload_to=_attachment_upload_path)
+    name = models.CharField(max_length=200)
+    original_filename = models.CharField(max_length=200)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    uploaded_by = models.ForeignKey(
+        User, null=True, on_delete=models.SET_NULL, related_name="uploaded_attachments"
+    )
+
+    class Meta:
+        unique_together = [("page", "name")]
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.page.title}/{self.name}"
+
+    def delete(self, *args, **kwargs):
+        self.file.delete(save=False)
+        super().delete(*args, **kwargs)
 
 
 class PageRevision(models.Model):

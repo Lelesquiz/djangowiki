@@ -1,19 +1,55 @@
+from pathlib import Path
+
 import markdown as md
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.text import slugify
+from django.views.decorators.http import require_POST
 
 from .forms import MovePageForm, PageForm
-from .markdown_extensions import WikiLinkExtension
-from .models import Page, PageRevision
+from .markdown_extensions import WikiAttachmentExtension, WikiImageExtension, WikiLinkExtension
+from .models import Page, PageAttachment, PageImage, PageRevision
+
+_ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"}
+
+_MAX_ATTACHMENT_SIZE = 50 * 1024 * 1024  # 50 MB
 
 _MD_EXTENSIONS = ["extra", "toc", "nl2br"]
 
 
 def _render_markdown(content, base_page=None):
     pages_by_slug = {p.slug: p for p in Page.objects.only("slug", "title", "parent_id")}
+
+    all_images = PageImage.objects.select_related("page").only("name", "file", "page__slug")
+    images_by_name = {}
+    cross_page_images = {}
+    for img in all_images:
+        cross_page_images.setdefault(img.page.slug, {})[img.name] = img
+    if base_page:
+        images_by_name = cross_page_images.get(base_page.slug, {})
+
+    all_attachments = PageAttachment.objects.select_related("page").only(
+        "name", "file", "original_filename", "page__slug"
+    )
+    attachments_by_name = {}
+    cross_page_attachments = {}
+    for att in all_attachments:
+        cross_page_attachments.setdefault(att.page.slug, {})[att.name] = att
+    if base_page:
+        attachments_by_name = cross_page_attachments.get(base_page.slug, {})
+
     wikilink_ext = WikiLinkExtension(pages_by_slug=pages_by_slug, base_page=base_page)
-    return md.markdown(content, extensions=[*_MD_EXTENSIONS, wikilink_ext])
+    wikiimage_ext = WikiImageExtension(
+        images_by_name=images_by_name,
+        cross_page_images=cross_page_images,
+    )
+    wikiattachment_ext = WikiAttachmentExtension(
+        attachments_by_name=attachments_by_name,
+        cross_page_attachments=cross_page_attachments,
+    )
+    return md.markdown(content, extensions=[*_MD_EXTENSIONS, wikilink_ext, wikiimage_ext, wikiattachment_ext])
 
 
 # ---------------------------------------------------------------------------
@@ -155,6 +191,103 @@ def page_restore(request, slug, rev_id):
 
 
 @login_required
+def page_image_upload(request, slug):
+    page = get_object_or_404(Page, slug=slug)
+    if request.method == "POST":
+        files = request.FILES.getlist("image")
+        if not files:
+            messages.error(request, "Nessun file selezionato.")
+        else:
+            uploaded, skipped = [], []
+            for f in files:
+                if f.content_type not in _ALLOWED_IMAGE_TYPES:
+                    skipped.append(f.name)
+                    continue
+                stem = slugify(Path(f.name).stem) or "image"
+                ext = Path(f.name).suffix.lower()
+                name, base, counter = stem, stem, 1
+                while page.images.filter(name=name).exists():
+                    name = f"{base}-{counter}"
+                    counter += 1
+                f.name = f"{name}{ext}"
+                PageImage.objects.create(page=page, file=f, name=name, uploaded_by=request.user)
+                uploaded.append(name)
+            if uploaded:
+                messages.success(request, f'{len(uploaded)} immagine/i caricata/e.')
+            for s in skipped:
+                messages.error(request, f'Tipo non supportato: {s}')
+    return redirect("wiki:page_edit", slug=slug)
+
+
+@login_required
+def page_image_delete(request, slug, image_id):
+    page = get_object_or_404(Page, slug=slug)
+    image = get_object_or_404(PageImage, pk=image_id, page=page)
+    if request.method == "POST":
+        name = image.name
+        image.delete()
+        messages.success(request, f'Immagine "{name}" eliminata.')
+    return redirect("wiki:page_edit", slug=slug)
+
+
+@login_required
+def page_attachment_upload(request, slug):
+    page = get_object_or_404(Page, slug=slug)
+    if request.method == "POST":
+        files = request.FILES.getlist("attachment")
+        if not files:
+            messages.error(request, "Nessun file selezionato.")
+        else:
+            uploaded, skipped = [], []
+            for f in files:
+                if f.size > _MAX_ATTACHMENT_SIZE:
+                    skipped.append(f.name)
+                    continue
+                original_filename = f.name
+                stem = slugify(Path(f.name).stem) or "file"
+                ext = Path(f.name).suffix.lower()
+                name, base, counter = stem, stem, 1
+                while page.attachments.filter(name=name).exists():
+                    name = f"{base}-{counter}"
+                    counter += 1
+                f.name = f"{name}{ext}"
+                PageAttachment.objects.create(
+                    page=page,
+                    file=f,
+                    name=name,
+                    original_filename=original_filename,
+                    uploaded_by=request.user,
+                )
+                uploaded.append(name)
+            if uploaded:
+                messages.success(request, f'{len(uploaded)} allegato/i caricato/i.')
+            for s in skipped:
+                messages.error(request, f'File troppo grande (max 50 MB): {s}')
+    return redirect("wiki:page_edit", slug=slug)
+
+
+@login_required
+def page_attachment_delete(request, slug, attachment_id):
+    page = get_object_or_404(Page, slug=slug)
+    attachment = get_object_or_404(PageAttachment, pk=attachment_id, page=page)
+    if request.method == "POST":
+        name = attachment.name
+        attachment.delete()
+        messages.success(request, f'Allegato "{name}" eliminato.')
+    return redirect("wiki:page_edit", slug=slug)
+
+
+@require_POST
+@login_required
+def page_preview(request):
+    content = request.POST.get("content", "")
+    slug = request.POST.get("slug", "")
+    base_page = Page.objects.filter(slug=slug).first() if slug else None
+    html = _render_markdown(content, base_page=base_page)
+    return JsonResponse({"html": html})
+
+
+@login_required
 def page_move(request, slug):
     page = get_object_or_404(Page, slug=slug)
 
@@ -168,4 +301,24 @@ def page_move(request, slug):
     else:
         form = MovePageForm(page=page)
 
-    return render(request, "wiki/page_move.html", {"form": form, "page": page})
+    excluded = {page.pk} | {d.pk for d in page.descendants()}
+    all_pages = list(
+        Page.objects.exclude(pk__in=excluded)
+        .select_related("parent")
+        .order_by("order", "title")
+    )
+    tree_choices = []
+
+    def _walk(parent_id, depth):
+        for p in all_pages:
+            if p.parent_id == parent_id:
+                tree_choices.append({"page": p, "label": "    " * depth + p.title})
+                _walk(p.pk, depth + 1)
+
+    _walk(None, 0)
+
+    return render(request, "wiki/page_move.html", {
+        "form": form,
+        "page": page,
+        "tree_choices": tree_choices,
+    })

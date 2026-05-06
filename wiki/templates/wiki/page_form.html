@@ -36,9 +36,19 @@
   </div>
 
   <div class="form-group">
-    <label for="{{ form.content.id_for_label }}">Contenuto (Markdown)</label>
-    {{ form.content }}
-    <p class="form-hint">Puoi usare Markdown standard. Gli elementi custom saranno disponibili a breve.</p>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.35rem">
+      <label for="{{ form.content.id_for_label }}" style="margin:0">Contenuto (Markdown)</label>
+      <button type="button" id="preview-toggle" class="btn btn-secondary" style="font-size:0.78rem;padding:0.2rem 0.65rem">Anteprima</button>
+    </div>
+    <div id="editor-preview-wrap" style="display:flex;gap:0.75rem;align-items:flex-start">
+      <div id="editor-col" style="flex:1;min-width:0">
+        {{ form.content }}
+      </div>
+      <div id="preview-col" style="display:none;flex:1;min-width:0;border:1px solid #d1d5db;border-radius:4px;padding:0.75rem 1rem;background:#fff;min-height:200px">
+        <div id="preview-output" class="wiki-content" style="color:#64748b;font-size:0.85rem">L'anteprima apparirà qui.</div>
+      </div>
+    </div>
+    <p class="form-hint">Puoi usare Markdown standard, <code>[[wikilink]]</code>, <code>![[immagine]]</code>, <code>[[file:allegato]]</code>.</p>
     {% if form.content.errors %}<ul class="errorlist">{% for e in form.content.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
   </div>
 
@@ -48,7 +58,7 @@
   </div>
 
   <div style="display:flex;gap:0.75rem;margin-top:1.5rem">
-    <button type="submit" class="btn btn-primary">{{ action }}</button>
+    <button type="submit" class="btn btn-primary">{% if page %}Salva{% else %}{{ action }}{% endif %}</button>
     {% if page %}
       <a href="{% url 'wiki:page_detail' page.slug %}" class="btn btn-secondary">Annulla</a>
     {% elif parent %}
@@ -58,4 +68,132 @@
     {% endif %}
   </div>
 </form>
+
+{% if page %}
+<div class="image-manager">
+  <h2 class="image-manager-title">Immagini</h2>
+
+  {% if page.images.all %}
+  <div class="image-grid">
+    {% for img in page.images.all %}
+    <div class="image-card">
+      <div class="image-preview">
+        <img src="{{ img.file.url }}" alt="{{ img.name }}">
+      </div>
+      <div class="image-card-footer">
+        <code class="image-ref" title="Clicca per copiare" onclick="navigator.clipboard.writeText('![[{{ img.name }}]]')">![[{{ img.name }}]]</code>
+        <form method="post" action="{% url 'wiki:page_image_delete' page.slug img.pk %}" style="display:inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger image-delete-btn" title="Elimina immagine">×</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data"
+        action="{% url 'wiki:page_image_upload' page.slug %}"
+        style="margin-top:1rem;display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+    {% csrf_token %}
+    <input type="file" name="image" accept="image/*" multiple style="font-size:0.875rem">
+    <button type="submit" class="btn btn-secondary">Carica immagine/i</button>
+  </form>
+  <p class="form-hint" style="margin-top:0.5rem">
+    Sintassi: <code>![[nome]]</code> &nbsp;·&nbsp;
+    <code>![[nome|small]]</code> <code>![[nome|mid]]</code> <code>![[nome|large]]</code> &nbsp;·&nbsp;
+    <code>![[nome|300x200]]</code> <code>![[nome|300x200 crop]]</code> &nbsp;·&nbsp;
+    <code>![[altra-pagina/nome]]</code>
+  </p>
+</div>
+
+<div class="image-manager" style="margin-top:2rem">
+  <h2 class="image-manager-title">Allegati</h2>
+
+  {% if page.attachments.all %}
+  <table style="width:100%;border-collapse:collapse;font-size:0.875rem;margin-bottom:1rem">
+    <thead>
+      <tr style="border-bottom:1px solid #e2e8f0;text-align:left">
+        <th style="padding:0.4rem 0.5rem">Nome</th>
+        <th style="padding:0.4rem 0.5rem">File originale</th>
+        <th style="padding:0.4rem 0.5rem">Sintassi</th>
+        <th style="padding:0.4rem 0.5rem"></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for att in page.attachments.all %}
+      <tr style="border-bottom:1px solid #f1f5f9">
+        <td style="padding:0.4rem 0.5rem"><a href="{{ att.file.url }}" target="_blank">{{ att.name }}</a></td>
+        <td style="padding:0.4rem 0.5rem;color:#64748b">{{ att.original_filename }}</td>
+        <td style="padding:0.4rem 0.5rem">
+          <code class="image-ref" title="Clicca per copiare"
+                onclick="navigator.clipboard.writeText('[[file:{{ att.name }}]]')">[[file:{{ att.name }}]]</code>
+        </td>
+        <td style="padding:0.4rem 0.5rem;text-align:right">
+          <form method="post" action="{% url 'wiki:page_attachment_delete' page.slug att.pk %}" style="display:inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger image-delete-btn" title="Elimina allegato">×</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data"
+        action="{% url 'wiki:page_attachment_upload' page.slug %}"
+        style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+    {% csrf_token %}
+    <input type="file" name="attachment" multiple style="font-size:0.875rem">
+    <button type="submit" class="btn btn-secondary">Carica allegato/i</button>
+  </form>
+  <p class="form-hint" style="margin-top:0.5rem">
+    Sintassi: <code>[[file:nome]]</code> &nbsp;·&nbsp;
+    <code>[[file:nome|Testo link]]</code> &nbsp;·&nbsp;
+    <code>[[file:altra-pagina/nome]]</code> &nbsp;·&nbsp;
+    Max 50 MB.
+  </p>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const toggle = document.getElementById('preview-toggle');
+  const previewCol = document.getElementById('preview-col');
+  const output = document.getElementById('preview-output');
+  const textarea = document.getElementById('{{ form.content.id_for_label }}');
+  const previewUrl = '{% url "wiki:page_preview" %}';
+  const pageSlug = '{{ page.slug|default:"" }}';
+  const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+  let previewOpen = false;
+  let debounceTimer = null;
+
+  function fetchPreview() {
+    const body = new URLSearchParams({ content: textarea.value, slug: pageSlug, csrfmiddlewaretoken: csrfToken });
+    fetch(previewUrl, { method: 'POST', body, headers: { 'X-CSRFToken': csrfToken } })
+      .then(r => r.json())
+      .then(data => { output.innerHTML = data.html || '<em style="color:#94a3b8">Nessun contenuto.</em>'; })
+      .catch(() => { output.textContent = 'Errore nel rendering.'; });
+  }
+
+  function schedulePreview() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(fetchPreview, 400);
+  }
+
+  toggle.addEventListener('click', () => {
+    previewOpen = !previewOpen;
+    previewCol.style.display = previewOpen ? 'block' : 'none';
+    toggle.textContent = previewOpen ? 'Nascondi' : 'Anteprima';
+    if (previewOpen) fetchPreview();
+  });
+
+  textarea.addEventListener('input', () => { if (previewOpen) schedulePreview(); });
+})();
+</script>
 {% endblock %}

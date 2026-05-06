@@ -25,6 +25,11 @@
     <div class="page-actions">
       <a href="{% url 'wiki:page_edit' page.slug %}" class="btn btn-primary">Modifica</a>
       <a href="{% url 'wiki:page_create_child' page.slug %}" class="btn btn-secondary">+ Pagina figlia</a>
+      {% if page.parent %}
+        <a href="{% url 'wiki:page_create_child' page.parent.slug %}" class="btn btn-secondary">+ Pagina sorella</a>
+      {% else %}
+        <a href="{% url 'wiki:page_create' %}" class="btn btn-secondary">+ Pagina sorella</a>
+      {% endif %}
       <a href="{% url 'wiki:page_move' page.slug %}" class="btn btn-secondary">Sposta</a>
       <a href="{% url 'wiki:page_history' page.slug %}" class="btn btn-secondary">Cronologia</a>
       <a href="{% url 'wiki:page_delete' page.slug %}" class="btn btn-danger">Elimina</a>
