@@ -1,0 +1,33 @@
+{% extends "wiki/base.html" %}
+{% block title %}Elimina: {{ page.title }} — Wiki{% endblock %}
+
+{% block content %}
+
+<nav class="breadcrumb">
+  <a href="{% url 'wiki:page_tree' %}">Home</a>
+  <span>/</span>
+  <a href="{% url 'wiki:page_detail' page.slug %}">{{ page.title }}</a>
+  <span>/</span>
+  <span>Elimina</span>
+</nav>
+
+<div class="page-header">
+  <h1>Elimina pagina</h1>
+</div>
+
+<div class="confirm-box">
+  <p>Stai per eliminare <strong>{{ page.title }}</strong> e tutte le sue revisioni.
+  {% with count=page.children.count %}
+    {% if count %}
+      <br>Attenzione: questa pagina ha <strong>{{ count }} sottopagina{{ count|pluralize:"e" }}</strong> che verranno anch'esse eliminate a cascata.
+    {% endif %}
+  {% endwith %}
+  </p>
+  <form method="post" style="display:flex;gap:0.75rem">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Sì, elimina</button>
+    <a href="{% url 'wiki:page_detail' page.slug %}" class="btn btn-secondary">Annulla</a>
+  </form>
+</div>
+
+{% endblock %}

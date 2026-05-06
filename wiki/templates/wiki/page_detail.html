@@ -1,0 +1,50 @@
+{% extends "wiki/base.html" %}
+{% block title %}{{ page.title }} — Wiki{% endblock %}
+
+{% block content %}
+
+{% if ancestors %}
+  <nav class="breadcrumb">
+    <a href="{% url 'wiki:page_tree' %}">Home</a>
+    {% for anc in ancestors %}
+      <span>/</span>
+      <a href="{% url 'wiki:page_detail' anc.slug %}">{{ anc.title }}</a>
+    {% endfor %}
+    <span>/</span>
+    <span>{{ page.title }}</span>
+  </nav>
+{% endif %}
+
+<div class="page-header">
+  <h1>{{ page.title }}</h1>
+  <div class="page-meta">
+    {% if page.created_by %}<span>Autore: {{ page.created_by.username }}</span>{% endif %}
+    <span>Aggiornato: {{ page.updated_at|date:"d/m/Y H:i" }}</span>
+  </div>
+  {% if user.is_authenticated %}
+    <div class="page-actions">
+      <a href="{% url 'wiki:page_edit' page.slug %}" class="btn btn-primary">Modifica</a>
+      <a href="{% url 'wiki:page_create_child' page.slug %}" class="btn btn-secondary">+ Pagina figlia</a>
+      <a href="{% url 'wiki:page_move' page.slug %}" class="btn btn-secondary">Sposta</a>
+      <a href="{% url 'wiki:page_history' page.slug %}" class="btn btn-secondary">Cronologia</a>
+      <a href="{% url 'wiki:page_delete' page.slug %}" class="btn btn-danger">Elimina</a>
+    </div>
+  {% endif %}
+</div>
+
+<div class="wiki-content">
+  {{ content_html|safe }}
+</div>
+
+{% if children %}
+  <div class="children-section">
+    <h2>Sottopagine</h2>
+    <ul class="children-list">
+      {% for child in children %}
+        <li><a href="{% url 'wiki:page_detail' child.slug %}">{{ child.title }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "wiki/base.html" %}
+{% block title %}Sposta: {{ page.title }} — Wiki{% endblock %}
+
+{% block content %}
+
+<nav class="breadcrumb">
+  <a href="{% url 'wiki:page_tree' %}">Home</a>
+  <span>/</span>
+  <a href="{% url 'wiki:page_detail' page.slug %}">{{ page.title }}</a>
+  <span>/</span>
+  <span>Sposta</span>
+</nav>
+
+<div class="page-header">
+  <h1>Sposta: {{ page.title }}</h1>
+  {% if page.parent %}
+    <p style="color:#64748b;font-size:0.875rem;margin-top:0.4rem">
+      Posizione attuale: figlia di <strong>{{ page.parent.title }}</strong>
+    </p>
+  {% else %}
+    <p style="color:#64748b;font-size:0.875rem;margin-top:0.4rem">Posizione attuale: <strong>radice</strong></p>
+  {% endif %}
+</div>
+
+<form method="post" style="max-width:400px">
+  {% csrf_token %}
+  <div class="form-group">
+    <label for="{{ form.new_parent.id_for_label }}">{{ form.new_parent.label }}</label>
+    {{ form.new_parent }}
+    <p class="form-hint">Seleziona "(radice — nessun padre)" per portare la pagina al primo livello.</p>
+    {% if form.new_parent.errors %}<ul class="errorlist">{% for e in form.new_parent.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+
+  <div style="display:flex;gap:0.75rem;margin-top:1.5rem">
+    <button type="submit" class="btn btn-primary">Sposta</button>
+    <a href="{% url 'wiki:page_detail' page.slug %}" class="btn btn-secondary">Annulla</a>
+  </div>
+</form>
+
+{% endblock %}

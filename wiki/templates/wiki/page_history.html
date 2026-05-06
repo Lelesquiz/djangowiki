@@ -1,0 +1,38 @@
+{% extends "wiki/base.html" %}
+{% block title %}Cronologia: {{ page.title }} — Wiki{% endblock %}
+
+{% block content %}
+
+<nav class="breadcrumb">
+  <a href="{% url 'wiki:page_tree' %}">Home</a>
+  <span>/</span>
+  <a href="{% url 'wiki:page_detail' page.slug %}">{{ page.title }}</a>
+  <span>/</span>
+  <span>Cronologia</span>
+</nav>
+
+<div class="page-header">
+  <h1>Cronologia: {{ page.title }}</h1>
+</div>
+
+{% if revisions %}
+  <ul class="revision-list">
+    {% for rev in revisions %}
+      <li class="revision-item">
+        <span class="rev-date">{{ rev.created_at|date:"d/m/Y H:i" }}</span>
+        <span class="rev-user">{{ rev.edited_by.username|default:"—" }}</span>
+        <span class="rev-summary">{{ rev.edit_summary|default:"(nessun riepilogo)" }}</span>
+        <div class="rev-actions">
+          <a href="{% url 'wiki:page_revision_detail' page.slug rev.pk %}" class="btn btn-secondary">Visualizza</a>
+          {% if user.is_authenticated %}
+            <a href="{% url 'wiki:page_restore' page.slug rev.pk %}" class="btn btn-secondary">Ripristina</a>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p style="color:#64748b">Nessuna revisione trovata.</p>
+{% endif %}
+
+{% endblock %}

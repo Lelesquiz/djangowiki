@@ -1,0 +1,33 @@
+{% extends "wiki/base.html" %}
+{% block title %}Ripristina revisione — {{ page.title }} — Wiki{% endblock %}
+
+{% block content %}
+
+<nav class="breadcrumb">
+  <a href="{% url 'wiki:page_tree' %}">Home</a>
+  <span>/</span>
+  <a href="{% url 'wiki:page_detail' page.slug %}">{{ page.title }}</a>
+  <span>/</span>
+  <a href="{% url 'wiki:page_history' page.slug %}">Cronologia</a>
+  <span>/</span>
+  <span>Ripristina</span>
+</nav>
+
+<div class="page-header">
+  <h1>Ripristina revisione</h1>
+</div>
+
+<div class="confirm-box">
+  <p>
+    Vuoi ripristinare la versione del <strong>{{ revision.created_at|date:"d/m/Y \a\l\l\e H:i" }}</strong>
+    {% if revision.edited_by %}di <strong>{{ revision.edited_by.username }}</strong>{% endif %}?
+    <br>Il contenuto attuale verrà salvato come nuova revisione prima del ripristino.
+  </p>
+  <form method="post" style="display:flex;gap:0.75rem">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">Sì, ripristina</button>
+    <a href="{% url 'wiki:page_history' page.slug %}" class="btn btn-secondary">Annulla</a>
+  </form>
+</div>
+
+{% endblock %}

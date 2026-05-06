@@ -1,0 +1,39 @@
+{% extends "wiki/base.html" %}
+{% block title %}Revisione {{ revision.pk }}: {{ page.title }} — Wiki{% endblock %}
+
+{% block content %}
+
+<nav class="breadcrumb">
+  <a href="{% url 'wiki:page_tree' %}">Home</a>
+  <span>/</span>
+  <a href="{% url 'wiki:page_detail' page.slug %}">{{ page.title }}</a>
+  <span>/</span>
+  <a href="{% url 'wiki:page_history' page.slug %}">Cronologia</a>
+  <span>/</span>
+  <span>{{ revision.created_at|date:"d/m/Y H:i" }}</span>
+</nav>
+
+<div class="page-header">
+  <h1>{{ revision.title }}</h1>
+  <div class="page-meta">
+    <span>Revisione del {{ revision.created_at|date:"d/m/Y \a\l\l\e H:i" }}</span>
+    {% if revision.edited_by %}<span>da {{ revision.edited_by.username }}</span>{% endif %}
+    {% if revision.edit_summary %}<span>— {{ revision.edit_summary }}</span>{% endif %}
+  </div>
+  {% if user.is_authenticated %}
+    <div class="page-actions">
+      <a href="{% url 'wiki:page_restore' page.slug revision.pk %}" class="btn btn-primary">Ripristina questa revisione</a>
+      <a href="{% url 'wiki:page_history' page.slug %}" class="btn btn-secondary">Torna alla cronologia</a>
+    </div>
+  {% endif %}
+</div>
+
+<div style="background:#fef9c3;border:1px solid #fde68a;border-radius:6px;padding:0.6rem 1rem;font-size:0.8rem;color:#92400e;margin-bottom:1.5rem">
+  Stai visualizzando una versione precedente. <a href="{% url 'wiki:page_detail' page.slug %}">Vai alla versione attuale.</a>
+</div>
+
+<div class="wiki-content">
+  {{ content_html|safe }}
+</div>
+
+{% endblock %}

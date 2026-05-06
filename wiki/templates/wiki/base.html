@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Wiki{% endblock %}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #1a1a1a;
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    header {
+      grid-column: 1 / -1;
+      background: #1e293b;
+      color: #fff;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+    header a { color: #94a3b8; text-decoration: none; font-size: 0.875rem; }
+    header a:hover { color: #fff; }
+    header .brand { font-weight: 700; font-size: 1rem; color: #fff; margin-right: auto; }
+    header .user { font-size: 0.8rem; color: #94a3b8; }
+
+    /* Sidebar */
+    nav.sidebar {
+      background: #f8fafc;
+      border-right: 1px solid #e2e8f0;
+      padding: 1rem 0;
+      overflow-y: auto;
+    }
+    nav.sidebar .sidebar-title {
+      padding: 0.25rem 1rem 0.5rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+    }
+    nav.sidebar a.new-page {
+      display: block;
+      margin: 0.5rem 1rem;
+      padding: 0.35rem 0.75rem;
+      background: #3b82f6;
+      color: #fff;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      text-align: center;
+      text-decoration: none;
+    }
+    nav.sidebar a.new-page:hover { background: #2563eb; }
+    .sidebar-row {
+      display: flex;
+      align-items: center;
+    }
+    .sidebar-row:hover { background: #e2e8f0; }
+    .sidebar-toggle {
+      background: none;
+      border: none;
+      cursor: pointer;
+      flex-shrink: 0;
+      width: 1.4rem;
+      color: #94a3b8;
+      font-size: 0.6rem;
+      padding: 0.3rem 0;
+      text-align: center;
+      line-height: 1;
+    }
+    .sidebar-toggle:hover { color: #334155; }
+    .sidebar-toggle-placeholder { flex-shrink: 0; width: 1.4rem; }
+    .sidebar-link {
+      flex: 1;
+      padding: 0.3rem 0.75rem 0.3rem 0;
+      color: #334155;
+      text-decoration: none;
+      font-size: 0.875rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sidebar-link.current { color: #1e40af; font-weight: 600; }
+
+    /* Main */
+    main { padding: 2rem 2.5rem; overflow-y: auto; max-width: 860px; }
+
+    /* Breadcrumb */
+    .breadcrumb {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      align-items: center;
+    }
+    .breadcrumb a { color: #3b82f6; text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+    .breadcrumb span { color: #94a3b8; }
+
+    /* Page header */
+    .page-header { margin-bottom: 1.5rem; }
+    .page-header h1 { font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
+    .page-meta {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-top: 0.4rem;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .page-actions { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
+    .btn {
+      display: inline-block;
+      padding: 0.35rem 0.85rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+    }
+    .btn-primary { background: #3b82f6; color: #fff; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-secondary { background: #e2e8f0; color: #334155; }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-danger { background: #fee2e2; color: #dc2626; }
+    .btn-danger:hover { background: #fecaca; }
+
+    /* Markdown content */
+    .wiki-content { line-height: 1.75; }
+    .wiki-content h1, .wiki-content h2, .wiki-content h3,
+    .wiki-content h4, .wiki-content h5, .wiki-content h6 {
+      margin: 1.5rem 0 0.5rem;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    .wiki-content h1 { font-size: 1.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.4rem; }
+    .wiki-content h2 { font-size: 1.25rem; }
+    .wiki-content h3 { font-size: 1.05rem; }
+    .wiki-content p { margin: 0.75rem 0; }
+    .wiki-content ul, .wiki-content ol { padding-left: 1.5rem; margin: 0.75rem 0; }
+    .wiki-content li { margin: 0.2rem 0; }
+    .wiki-content a { color: #3b82f6; }
+    .wiki-content code {
+      background: #f1f5f9;
+      padding: 0.1em 0.4em;
+      border-radius: 3px;
+      font-size: 0.875em;
+      font-family: ui-monospace, monospace;
+    }
+    .wiki-content pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 1rem;
+      border-radius: 6px;
+      overflow-x: auto;
+      margin: 1rem 0;
+    }
+    .wiki-content pre code { background: none; padding: 0; color: inherit; }
+    .wiki-content blockquote {
+      border-left: 3px solid #3b82f6;
+      padding-left: 1rem;
+      color: #64748b;
+      margin: 1rem 0;
+    }
+    .wiki-content table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 1rem 0;
+      font-size: 0.875rem;
+    }
+    .wiki-content th, .wiki-content td {
+      border: 1px solid #e2e8f0;
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+    }
+    .wiki-content th { background: #f8fafc; font-weight: 600; }
+    .wiki-content hr { border: none; border-top: 1px solid #e2e8f0; margin: 1.5rem 0; }
+    .wiki-content img { max-width: 100%; border-radius: 4px; }
+    .wiki-content a.wiki-broken-link { color: #dc2626; text-decoration: underline dotted; cursor: not-allowed; }
+
+    /* Children list */
+    .children-section { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #e2e8f0; }
+    .children-section h2 { font-size: 0.9rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.75rem; }
+    .children-list { list-style: none; display: flex; flex-direction: column; gap: 0.3rem; }
+    .children-list a { color: #1a1a1a; text-decoration: none; font-size: 0.9rem; }
+    .children-list a:hover { color: #3b82f6; }
+
+    /* Forms */
+    .form-group { margin-bottom: 1.25rem; }
+    label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.35rem; color: #374151; }
+    input[type="text"], select, textarea {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    input[type="text"]:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+    }
+    textarea.content-editor { font-family: ui-monospace, monospace; font-size: 0.875rem; resize: vertical; }
+    .form-hint { font-size: 0.78rem; color: #6b7280; margin-top: 0.25rem; }
+    .errorlist { list-style: none; color: #dc2626; font-size: 0.8rem; margin-top: 0.25rem; }
+
+    /* Messages */
+    .messages { grid-column: 2; padding: 0.75rem 2.5rem 0; }
+    .message {
+      padding: 0.6rem 1rem;
+      border-radius: 4px;
+      font-size: 0.875rem;
+      margin-bottom: 0.5rem;
+    }
+    .message.success { background: #dcfce7; color: #166534; }
+    .message.error   { background: #fee2e2; color: #991b1b; }
+    .message.warning { background: #fef9c3; color: #854d0e; }
+
+    /* History */
+    .revision-list { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
+    .revision-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 0.875rem;
+    }
+    .revision-item .rev-date { color: #64748b; min-width: 140px; }
+    .revision-item .rev-user { font-weight: 500; min-width: 100px; }
+    .revision-item .rev-summary { color: #374151; flex: 1; }
+    .revision-item .rev-actions { display: flex; gap: 0.5rem; }
+
+    /* Confirm boxes */
+    .confirm-box {
+      background: #fff8f8;
+      border: 1px solid #fca5a5;
+      border-radius: 6px;
+      padding: 1.5rem;
+      margin-top: 1rem;
+    }
+    .confirm-box p { margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <a href="{% url 'wiki:page_tree' %}" class="brand">Wiki</a>
+  {% if user.is_authenticated %}
+    <span class="user">{{ user.username }}</span>
+    <a href="/admin/">Admin</a>
+  {% else %}
+    <a href="/admin/login/?next=/">Accedi</a>
+  {% endif %}
+</header>
+
+<nav class="sidebar">
+  <div class="sidebar-title">Pagine</div>
+  {% if user.is_authenticated %}
+    <a href="{% url 'wiki:page_create' %}" class="new-page">+ Nuova pagina</a>
+  {% endif %}
+  {% for entry in sidebar_tree %}
+    <div class="sidebar-item"
+         data-slug="{{ entry.page.slug }}"
+         data-parent="{{ entry.parent_slug }}"
+         data-open="{{ entry.is_open|yesno:'true,false' }}">
+      <div class="sidebar-row" style="padding-left: calc({{ entry.depth }} * 0.9rem + 0.25rem)">
+        {% if entry.has_children %}
+          <button class="sidebar-toggle" aria-label="Toggle">▸</button>
+        {% else %}
+          <span class="sidebar-toggle-placeholder"></span>
+        {% endif %}
+        <a href="{% url 'wiki:page_detail' entry.page.slug %}"
+           class="sidebar-link {% if entry.is_current %}current{% endif %}">
+          {{ entry.page.title }}
+        </a>
+      </div>
+    </div>
+  {% empty %}
+    <span style="padding: 0.5rem 1rem; color: #94a3b8; font-size:0.8rem; display:block">Nessuna pagina</span>
+  {% endfor %}
+</nav>
+
+<div style="display: contents">
+  {% if messages %}
+    <div class="messages">
+      {% for message in messages %}
+        <div class="message {{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const items = Array.from(document.querySelectorAll('.sidebar-item'));
+
+    // Slugs whose children are expanded
+    const open = new Set(
+      items.filter(el => el.dataset.open === 'true').map(el => el.dataset.slug)
+    );
+
+    function render() {
+      items.forEach(el => {
+        const parent = el.dataset.parent;
+        el.style.display = (!parent || open.has(parent)) ? '' : 'none';
+        const btn = el.querySelector('.sidebar-toggle');
+        if (btn) btn.textContent = open.has(el.dataset.slug) ? '▾' : '▸';
+      });
+    }
+
+    items.forEach(el => {
+      const btn = el.querySelector('.sidebar-toggle');
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        const slug = el.dataset.slug;
+        if (open.has(slug)) {
+          // Close this node and all its descendants
+          const closing = new Set([slug]);
+          let changed = true;
+          while (changed) {
+            changed = false;
+            items.forEach(i => {
+              if (closing.has(i.dataset.parent) && !closing.has(i.dataset.slug)) {
+                closing.add(i.dataset.slug);
+                changed = true;
+              }
+            });
+          }
+          closing.forEach(s => open.delete(s));
+        } else {
+          open.add(slug);
+        }
+        render();
+      });
+    });
+
+    render();
+  });
+</script>
+</body>
+</html>
