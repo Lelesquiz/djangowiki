@@ -2,6 +2,7 @@ import re
 from xml.etree import ElementTree as ET
 
 import markdown
+from markdown.blockprocessors import BlockProcessor
 from markdown.inlinepatterns import InlineProcessor
 
 # [[slug]] or [[slug|Custom Text]] or [[./child]] or [[../sibling]]
@@ -199,3 +200,95 @@ class WikiLinkExtension(markdown.Extension):
             parent_page=parent_page,
         )
         md.inlinePatterns.register(processor, 'wikilink', 175)
+
+
+# [menu:slug], [menu:slug|Title], [menu:slug|Title|deep], [menu:slug||deep]
+_WIKIMENU_RE = re.compile(r'^\[menu:([^\]|]+?)(?:\|([^\]|]*))?(?:\|(deep))?\]$')
+
+
+def _build_menu_items(ul_el, slug, children_by_slug, expanded):
+    """Recursively fill ul_el with collapsible <li> items for children of slug."""
+    for child in children_by_slug.get(slug, []):
+        li = ET.SubElement(ul_el, "li")
+        has_sub = bool(children_by_slug.get(child.slug))
+        if has_sub:
+            btn = ET.SubElement(li, "button")
+            btn.set("class", "wiki-menu-toggle")
+            btn.set("type", "button")
+            btn.text = "▾" if expanded else "▸"
+        else:
+            ph = ET.SubElement(li, "span")
+            ph.set("class", "wiki-menu-toggle-ph")
+        a = ET.SubElement(li, "a")
+        a.set("href", f"/{child.slug}/")
+        a.text = child.title
+        if has_sub:
+            sub_ul = ET.SubElement(li, "ul")
+            sub_ul.set("class", "wiki-menu-sub")
+            if not expanded:
+                sub_ul.set("hidden", "")
+            _build_menu_items(sub_ul, child.slug, children_by_slug, expanded)
+
+
+class WikiMenuBlockProcessor(BlockProcessor):
+    def __init__(self, parser, pages_by_slug, children_by_slug, base_page=None):
+        super().__init__(parser)
+        self.pages_by_slug = pages_by_slug
+        self.children_by_slug = children_by_slug
+        self.base_page = base_page
+
+    def test(self, parent, block):
+        return bool(_WIKIMENU_RE.match(block.strip()))
+
+    def run(self, parent, blocks):
+        block = blocks.pop(0).strip()
+        m = _WIKIMENU_RE.match(block)
+        if not m:
+            return False
+
+        slug = m.group(1).strip()
+        title = (m.group(2) or "").strip()
+        expanded = m.group(3) == "deep"
+
+        page = self.base_page if slug == "." else self.pages_by_slug.get(slug)
+
+        if page is None:
+            span = ET.SubElement(parent, "span")
+            span.set("class", "wiki-broken-menu")
+            span.text = f"⚠ menu: pagina non trovata: {slug}"
+            return True
+
+        nav = ET.SubElement(parent, "nav")
+        nav.set("class", "wiki-menu")
+
+        if title:
+            strong = ET.SubElement(nav, "strong")
+            strong.set("class", "wiki-menu-title")
+            strong.text = title
+
+        if not self.children_by_slug.get(page.slug):
+            em = ET.SubElement(nav, "em")
+            em.set("class", "wiki-menu-empty")
+            em.text = "Nessuna sottopagina."
+            return True
+
+        ul = ET.SubElement(nav, "ul")
+        _build_menu_items(ul, page.slug, self.children_by_slug, expanded)
+        return True
+
+
+class WikiMenuExtension(markdown.Extension):
+    def __init__(self, pages_by_slug=None, children_by_slug=None, base_page=None, **kwargs):
+        self._pages_by_slug = pages_by_slug or {}
+        self._children_by_slug = children_by_slug or {}
+        self._base_page = base_page
+        super().__init__(**kwargs)
+
+    def extendMarkdown(self, md):
+        processor = WikiMenuBlockProcessor(
+            md.parser,
+            pages_by_slug=self._pages_by_slug,
+            children_by_slug=self._children_by_slug,
+            base_page=self._base_page,
+        )
+        md.parser.blockprocessors.register(processor, "wikimenu", 175)

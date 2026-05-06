@@ -235,6 +235,60 @@
     .wiki-content .wiki-img-large { max-width: 800px; height: auto; }
     .wiki-content a.wiki-broken-link { color: #dc2626; text-decoration: underline dotted; cursor: not-allowed; }
     .wiki-content .wiki-broken-image { color: #dc2626; font-size: 0.85rem; }
+    .wiki-content .wiki-broken-menu { color: #dc2626; font-size: 0.85rem; }
+    .wiki-content nav.wiki-menu {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      margin: 1rem 0;
+      background: #f8fafc;
+      display: inline-block;
+      min-width: 200px;
+    }
+    .wiki-content nav.wiki-menu .wiki-menu-title {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      margin-bottom: 0.5rem;
+    }
+    .wiki-content nav.wiki-menu ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .wiki-content nav.wiki-menu ul.wiki-menu-sub { padding-left: 1.2rem; }
+    .wiki-content nav.wiki-menu li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 0.15rem 0;
+    }
+    .wiki-content nav.wiki-menu li > ul { flex: 0 0 100%; }
+    .wiki-content nav.wiki-menu .wiki-menu-toggle,
+    .wiki-content nav.wiki-menu .wiki-menu-toggle-ph {
+      flex-shrink: 0;
+      width: 1.2rem;
+      font-size: 0.6rem;
+      color: #94a3b8;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+      text-align: center;
+    }
+    .wiki-content nav.wiki-menu .wiki-menu-toggle:hover { color: #334155; }
+    .wiki-content nav.wiki-menu li a {
+      color: #1e40af;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    .wiki-content nav.wiki-menu li a:hover { text-decoration: underline; }
+    .wiki-content nav.wiki-menu .wiki-menu-empty { font-size: 0.85rem; color: #94a3b8; }
+    .wiki-empty-notice { color: #94a3b8; font-style: italic; margin-bottom: 1.25rem; }
 
     /* Image manager */
     .image-manager { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #e2e8f0; }
@@ -437,6 +491,20 @@
     });
 
     render();
+
+    // Wiki inline menus — collapsible
+    document.querySelectorAll('nav.wiki-menu').forEach(nav => {
+      nav.addEventListener('click', e => {
+        const btn = e.target.closest('.wiki-menu-toggle');
+        if (!btn) return;
+        const li = btn.closest('li');
+        const sub = li.querySelector('ul.wiki-menu-sub');
+        if (!sub) return;
+        const opening = sub.hasAttribute('hidden');
+        sub.toggleAttribute('hidden', !opening);
+        btn.textContent = opening ? '▾' : '▸';
+      });
+    });
   });
 </script>
 

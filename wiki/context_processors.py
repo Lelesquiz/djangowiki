@@ -1,6 +1,7 @@
 from django.urls import resolve, Resolver404
 
 from .models import Page
+from .views import ROOT_SLUG
 
 
 def sidebar_tree(request):
@@ -8,14 +9,18 @@ def sidebar_tree(request):
     by_id = {p.pk: p for p in all_pages}
 
     try:
+        home = next(p for p in all_pages if p.slug == ROOT_SLUG)
+    except StopIteration:
+        home = None
+
+    try:
         current_slug = resolve(request.path_info).kwargs.get("slug")
     except Resolver404:
         current_slug = None
 
-    # Collect ancestor slugs so the path to the current page is expanded
     ancestor_slugs = set()
     if current_slug:
-        ancestor_slugs.add(current_slug)  # espande la pagina corrente per mostrarne i figli
+        ancestor_slugs.add(current_slug)
         by_slug = {p.slug: p for p in all_pages}
         node = by_slug.get(current_slug)
         while node and node.parent_id is not None:
@@ -41,4 +46,5 @@ def sidebar_tree(request):
                 _walk(page.pk, depth + 1, page.slug)
 
     _walk(None, 0, "")
+
     return {"sidebar_tree": tree}

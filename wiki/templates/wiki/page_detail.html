@@ -25,31 +25,31 @@
     <div class="page-actions">
       <a href="{% url 'wiki:page_edit' page.slug %}" class="btn btn-primary">Modifica</a>
       <a href="{% url 'wiki:page_create_child' page.slug %}" class="btn btn-secondary">+ Pagina figlia</a>
-      {% if page.parent %}
-        <a href="{% url 'wiki:page_create_child' page.parent.slug %}" class="btn btn-secondary">+ Pagina sorella</a>
-      {% else %}
-        <a href="{% url 'wiki:page_create' %}" class="btn btn-secondary">+ Pagina sorella</a>
+      {% if not is_root %}
+        {% if page.parent %}
+          <a href="{% url 'wiki:page_create_child' page.parent.slug %}" class="btn btn-secondary">+ Pagina sorella</a>
+        {% else %}
+          <a href="{% url 'wiki:page_create' %}" class="btn btn-secondary">+ Pagina sorella</a>
+        {% endif %}
+        <a href="{% url 'wiki:page_move' page.slug %}" class="btn btn-secondary">Sposta</a>
       {% endif %}
-      <a href="{% url 'wiki:page_move' page.slug %}" class="btn btn-secondary">Sposta</a>
       <a href="{% url 'wiki:page_history' page.slug %}" class="btn btn-secondary">Cronologia</a>
-      <a href="{% url 'wiki:page_delete' page.slug %}" class="btn btn-danger">Elimina</a>
+      {% if not is_root %}
+        <a href="{% url 'wiki:page_delete' page.slug %}" class="btn btn-danger">Elimina</a>
+      {% endif %}
     </div>
   {% endif %}
 </div>
 
 <div class="wiki-content">
-  {{ content_html|safe }}
+  {% if page_is_empty %}
+    <p class="wiki-empty-notice">Questa pagina non ha ancora contenuto.</p>
+    {% if children_menu_html %}
+      {{ children_menu_html|safe }}
+    {% endif %}
+  {% else %}
+    {{ content_html|safe }}
+  {% endif %}
 </div>
-
-{% if children %}
-  <div class="children-section">
-    <h2>Sottopagine</h2>
-    <ul class="children-list">
-      {% for child in children %}
-        <li><a href="{% url 'wiki:page_detail' child.slug %}">{{ child.title }}</a></li>
-      {% endfor %}
-    </ul>
-  </div>
-{% endif %}
 
 {% endblock %}
