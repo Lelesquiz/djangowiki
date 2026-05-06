@@ -289,6 +289,8 @@
     .wiki-content nav.wiki-menu li a:hover { text-decoration: underline; }
     .wiki-content nav.wiki-menu .wiki-menu-empty { font-size: 0.85rem; color: #94a3b8; }
     .wiki-empty-notice { color: #94a3b8; font-style: italic; margin-bottom: 1.25rem; }
+    .wiki-chart { margin: 1.25rem 0; }
+    .wiki-chart-error { color: #dc2626; font-size: 0.85rem; margin: 0.75rem 0; }
 
     /* Image manager */
     .image-manager { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #e2e8f0; }
@@ -393,9 +395,6 @@
 <button id="sidebar-toggle-btn" title="Mostra/Nascondi sidebar">&#10094;</button>
 <nav class="sidebar">
   <div class="sidebar-title">Pagine</div>
-  {% if user.is_authenticated %}
-    <a href="{% url 'wiki:page_create' %}" class="new-page">+ Nuova pagina</a>
-  {% endif %}
   {% for entry in sidebar_tree %}
     <div class="sidebar-item"
          data-slug="{{ entry.page.slug }}"
@@ -509,5 +508,82 @@
 </script>
 
 {% block extra_js %}{% endblock %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const COLORS = ['#3b82f6','#ef4444','#10b981','#f59e0b','#8b5cf6','#06b6d4','#f97316'];
+
+    document.querySelectorAll('.wiki-chart').forEach((div, idx) => {
+      let config;
+      try { config = JSON.parse(div.dataset.chart); }
+      catch { div.textContent = '⚠ Dati grafico non validi'; return; }
+
+      const canvas = document.createElement('canvas');
+      canvas.style.maxHeight = config.height ? config.height + 'px' : '400px';
+      div.appendChild(canvas);
+
+      const chartType = config.type || 'line';
+      const rawDatasets = config.datasets
+        ? config.datasets
+        : [{ label: config.label || '', data: config.data || [] }];
+
+      const isTime = rawDatasets.some(ds =>
+        ds.data && ds.data.length > 0 && /^\d{4}-\d{2}/.test(String(ds.data[0].x))
+      );
+
+      const datasets = rawDatasets.map((ds, i) => {
+        const color = ds.color || COLORS[i % COLORS.length];
+        const entry = {
+          label: ds.label || '',
+          data: ds.data || [],
+          borderColor: color,
+          backgroundColor: chartType === 'bar' ? color + 'cc'
+                         : chartType === 'scatter' ? color
+                         : color + '22',
+          fill: chartType === 'line',
+          tension: 0.3,
+          pointRadius: chartType === 'scatter' ? 5 : 3,
+        };
+        if (ds.yAxisID) entry.yAxisID = ds.yAxisID;
+        return entry;
+      });
+
+      const xScale = isTime
+        ? { type: 'time', time: { tooltipFormat: 'dd/MM/yyyy', displayFormats: { day: 'dd/MM', month: 'MM/yyyy' } } }
+        : {};
+
+      // Build Y scales: start from config.scales, add defaults for any yAxisID referenced
+      const yScales = {};
+      if (config.scales) {
+        Object.entries(config.scales).forEach(([id, opts]) => {
+          yScales[id] = {
+            beginAtZero: !!opts.beginAtZero,
+            position: opts.position || 'left',
+            title: opts.title ? { display: true, text: opts.title } : { display: false },
+            grid: { drawOnChartArea: opts.position !== 'right' },
+          };
+        });
+      }
+      if (Object.keys(yScales).length === 0) {
+        yScales['y'] = { beginAtZero: !!config.beginAtZero };
+      }
+
+      new Chart(canvas, {
+        type: chartType,
+        data: { datasets },
+        options: {
+          responsive: true,
+          plugins: {
+            title: config.title ? { display: true, text: config.title } : { display: false },
+            legend: { display: datasets.length > 1 || !!datasets[0].label },
+          },
+          scales: { x: xScale, ...yScales },
+        },
+      });
+    });
+  });
+</script>
 </body>
 </html>

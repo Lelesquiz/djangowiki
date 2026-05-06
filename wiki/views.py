@@ -9,7 +9,7 @@ from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
 from .forms import MovePageForm, PageForm
-from .markdown_extensions import WikiAttachmentExtension, WikiImageExtension, WikiLinkExtension, WikiMenuExtension
+from .markdown_extensions import WikiAttachmentExtension, WikiChartExtension, WikiImageExtension, WikiLinkExtension, WikiMenuExtension
 from .models import Page, PageAttachment, PageImage, PageRevision
 
 _ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"}
@@ -32,7 +32,7 @@ def _render_markdown(content, base_page=None):
             parent_slug = pages_by_pk[p.parent_id].slug
             children_by_slug.setdefault(parent_slug, []).append(p)
     for slug in children_by_slug:
-        children_by_slug[slug].sort(key=lambda p: (p.order, p.title))
+        children_by_slug[slug].sort(key=lambda p: p.title)
 
     all_images = PageImage.objects.select_related("page").only("name", "file", "page__slug")
     images_by_name = {}
@@ -68,7 +68,7 @@ def _render_markdown(content, base_page=None):
     )
     return md.markdown(
         content,
-        extensions=[*_MD_EXTENSIONS, wikilink_ext, wikiimage_ext, wikiattachment_ext, wikimenu_ext],
+        extensions=[*_MD_EXTENSIONS, wikilink_ext, wikiimage_ext, wikiattachment_ext, wikimenu_ext, WikiChartExtension()],
     )
 
 
@@ -94,7 +94,7 @@ def page_detail(request, slug):
     return render(request, "wiki/page_detail.html", {
         "page": page,
         "content_html": content_html,
-        "ancestors": page.ancestors(),
+        "ancestors": [a for a in page.ancestors() if a.slug != ROOT_SLUG],
         "children": page.children.order_by("order", "title"),
         "page_is_empty": page_is_empty,
         "children_menu_html": children_menu_html,
@@ -186,6 +186,7 @@ def page_delete(request, slug):
     if request.method == "POST":
         parent = page.parent
         title = page.title
+        Page.objects.filter(parent=page).update(parent=parent)
         page.delete()
         messages.success(request, f'Pagina "{title}" eliminata.')
         if parent:
@@ -326,10 +327,13 @@ def page_move(request, slug):
         form = MovePageForm(page=page)
 
     excluded = {page.pk} | {d.pk for d in page.descendants()}
+    root_page = Page.objects.filter(slug=ROOT_SLUG).first()
+    if root_page:
+        excluded.add(root_page.pk)
     all_pages = list(
         Page.objects.exclude(pk__in=excluded)
         .select_related("parent")
-        .order_by("order", "title")
+        .order_by("title")
     )
     tree_choices = []
 
@@ -339,10 +343,11 @@ def page_move(request, slug):
                 tree_choices.append({"page": p, "label": "    " * depth + p.title})
                 _walk(p.pk, depth + 1)
 
-    _walk(None, 0)
+    _walk(root_page.pk if root_page else None, 0)
 
     return render(request, "wiki/page_move.html", {
         "form": form,
         "page": page,
         "tree_choices": tree_choices,
+        "root_page": root_page,
     })

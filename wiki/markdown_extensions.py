@@ -1,9 +1,12 @@
+import html
+import json
 import re
 from xml.etree import ElementTree as ET
 
 import markdown
 from markdown.blockprocessors import BlockProcessor
 from markdown.inlinepatterns import InlineProcessor
+from markdown.preprocessors import Preprocessor
 
 # [[slug]] or [[slug|Custom Text]] or [[./child]] or [[../sibling]]
 _WIKILINK_PATTERN = r'\[\[([^\]|]+?)(?:\|([^\]]*?))?\]\]'
@@ -292,3 +295,35 @@ class WikiMenuExtension(markdown.Extension):
             base_page=self._base_page,
         )
         md.parser.blockprocessors.register(processor, "wikimenu", 175)
+
+
+class ChartPreprocessor(Preprocessor):
+    _FENCE_RE = re.compile(r'^```chart\s*$')
+
+    def run(self, lines):
+        result = []
+        i = 0
+        while i < len(lines):
+            if self._FENCE_RE.match(lines[i]):
+                json_lines = []
+                i += 1
+                while i < len(lines) and lines[i].strip() != '```':
+                    json_lines.append(lines[i])
+                    i += 1
+                if i < len(lines):
+                    i += 1
+                try:
+                    data = json.loads('\n'.join(json_lines))
+                    safe = html.escape(json.dumps(data), quote=True)
+                    result.append(f'<div class="wiki-chart" data-chart="{safe}"></div>')
+                except (json.JSONDecodeError, ValueError):
+                    result.append('<div class="wiki-chart-error">⚠ JSON non valido nel blocco chart</div>')
+            else:
+                result.append(lines[i])
+                i += 1
+        return result
+
+
+class WikiChartExtension(markdown.Extension):
+    def extendMarkdown(self, md):
+        md.preprocessors.register(ChartPreprocessor(md), "wikichart", 35)
