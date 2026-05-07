@@ -169,6 +169,21 @@ class PageAttachment(models.Model):
         super().delete(*args, **kwargs)
 
 
+class WikiConfig(models.Model):
+    wiki_name = models.CharField(max_length=100, default="Wiki")
+
+    class Meta:
+        verbose_name = "Configurazione wiki"
+
+    def __str__(self):
+        return self.wiki_name
+
+    @classmethod
+    def get(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+
 class PageRevision(models.Model):
     page = models.ForeignKey(Page, on_delete=models.CASCADE, related_name="revisions")
     title = models.CharField(max_length=200)

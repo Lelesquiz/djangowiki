@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Page
+from .models import Page, WikiConfig
 
 
 class PageForm(forms.ModelForm):
@@ -16,6 +16,16 @@ class PageForm(forms.ModelForm):
         fields = ["title", "content"]
         widgets = {
             "content": forms.Textarea(attrs={"rows": 24, "class": "content-editor"}),
+        }
+
+
+class WikiConfigForm(forms.ModelForm):
+    class Meta:
+        model = WikiConfig
+        fields = ["wiki_name"]
+        labels = {"wiki_name": "Nome della wiki"}
+        widgets = {
+            "wiki_name": forms.TextInput(attrs={"placeholder": "Es. My Wiki"}),
         }
 
 

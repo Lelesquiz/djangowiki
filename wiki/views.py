@@ -8,9 +8,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
-from .forms import MovePageForm, PageForm
+from .forms import MovePageForm, PageForm, WikiConfigForm
 from .markdown_extensions import WikiAttachmentExtension, WikiChartExtension, WikiImageExtension, WikiLinkExtension, WikiMenuExtension
-from .models import Page, PageAttachment, PageImage, PageRevision
+from .models import Page, PageAttachment, PageImage, PageRevision, WikiConfig
 
 _ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"}
 
@@ -351,3 +351,20 @@ def page_move(request, slug):
         "tree_choices": tree_choices,
         "root_page": root_page,
     })
+
+
+# ---------------------------------------------------------------------------
+# Configurazione wiki
+
+@login_required
+def wiki_settings(request):
+    cfg = WikiConfig.get()
+    if request.method == "POST":
+        form = WikiConfigForm(request.POST, instance=cfg)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Configurazione salvata.")
+            return redirect("wiki:wiki_settings")
+    else:
+        form = WikiConfigForm(instance=cfg)
+    return render(request, "wiki/wiki_settings.html", {"form": form})

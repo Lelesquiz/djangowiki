@@ -1,11 +1,16 @@
 from django.urls import resolve, Resolver404
 
-from .models import Page
+from .models import Page, WikiConfig
 from .views import ROOT_SLUG
 
 
+def wiki_config(request):
+    cfg = WikiConfig.get()
+    return {"wiki_name": cfg.wiki_name}
+
+
 def sidebar_tree(request):
-    all_pages = list(Page.objects.all().order_by("order", "title"))
+    all_pages = list(Page.objects.all().order_by("title"))
     by_id = {p.pk: p for p in all_pages}
 
     try:

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Wiki{% endblock %}</title>
+  <title>{% block title %}{{ wiki_name }}{% endblock %}</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -383,9 +383,10 @@
 <body>
 
 <header>
-  <a href="{% url 'wiki:page_tree' %}" class="brand">Wiki</a>
+  <a href="{% url 'wiki:page_tree' %}" class="brand">{{ wiki_name }}</a>
   {% if user.is_authenticated %}
     <span class="user">{{ user.username }}</span>
+    <a href="{% url 'wiki:wiki_settings' %}">Impostazioni</a>
     <a href="/admin/">Admin</a>
   {% else %}
     <a href="/admin/login/?next=/">Accedi</a>

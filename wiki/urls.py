@@ -6,6 +6,7 @@ app_name = "wiki"
 
 urlpatterns = [
     path("", views.page_tree, name="page_tree"),
+    path("settings/", views.wiki_settings, name="wiki_settings"),
     path("preview/", views.page_preview, name="page_preview"),
     path("new/", views.page_create, name="page_create"),
     path("<slug:slug>/", views.page_detail, name="page_detail"),

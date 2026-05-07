@@ -19,7 +19,7 @@
   <p>Stai per eliminare <strong>{{ page.title }}</strong> e tutte le sue revisioni.
   {% with count=page.children.count %}
     {% if count %}
-      <br>Attenzione: questa pagina ha <strong>{{ count }} sottopagina{{ count|pluralize:"e" }}</strong> che verranno anch'esse eliminate a cascata.
+      <br>Attenzione: questa pagina ha <strong>{{ count }} sottopagin{{ count|pluralize:"a,e" }}</strong> che verr{{ count|pluralize:"à,anno" }} spostat{{ count|pluralize:"a,e" }} sotto <strong>{% if page.parent %}{{ page.parent.title }}{% else %}la radice{% endif %}</strong>.
     {% endif %}
   {% endwith %}
   </p>

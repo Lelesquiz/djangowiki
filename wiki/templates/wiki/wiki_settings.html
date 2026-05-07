@@ -1,0 +1,27 @@
+{% extends "wiki/base.html" %}
+
+{% block title %}Impostazioni — {{ wiki_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Impostazioni wiki</h1>
+</div>
+
+<form method="post" style="max-width: 480px">
+  {% csrf_token %}
+
+  <div class="form-group">
+    <label for="{{ form.wiki_name.id_for_label }}">{{ form.wiki_name.label }}</label>
+    {{ form.wiki_name }}
+    {% if form.wiki_name.errors %}
+      <ul class="errorlist">{% for e in form.wiki_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+    {% endif %}
+    <p class="form-hint">Il nome visualizzato nell'header e nel titolo delle pagine.</p>
+  </div>
+
+  <div class="page-actions">
+    <button type="submit" class="btn btn-primary">Salva</button>
+    <a href="{% url 'wiki:page_tree' %}" class="btn btn-secondary">Annulla</a>
+  </div>
+</form>
+{% endblock %}

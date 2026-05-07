@@ -3,7 +3,7 @@
 
 {% block content %}
 
-{% if ancestors %}
+{% if not is_root %}
   <nav class="breadcrumb">
     <a href="{% url 'wiki:page_tree' %}">Home</a>
     {% for anc in ancestors %}

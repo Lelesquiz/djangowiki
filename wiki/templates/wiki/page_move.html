@@ -27,12 +27,12 @@
   <div class="form-group">
     <label for="id_new_parent">Nuovo padre</label>
     <select name="new_parent" id="id_new_parent" style="font-family:monospace">
-      <option value=""{% if not form.new_parent.value %} selected{% endif %}>(radice — nessun padre)</option>
+      <option value=""{% if not form.new_parent.value %} selected{% endif %}>{% if root_page %}{{ root_page.title }}{% else %}(radice){% endif %}</option>
       {% for item in tree_choices %}
         <option value="{{ item.page.pk }}"{% if form.new_parent.value == item.page.pk|stringformat:"s" %} selected{% endif %}>{{ item.label }}</option>
       {% endfor %}
     </select>
-    <p class="form-hint">Seleziona "(radice — nessun padre)" per portare la pagina al primo livello.</p>
+    <p class="form-hint">Seleziona "{% if root_page %}{{ root_page.title }}{% else %}radice{% endif %}" per portare la pagina al primo livello.</p>
     {% if form.new_parent.errors %}
       <ul class="errorlist">{% for e in form.new_parent.errors %}<li>{{ e }}</li>{% endfor %}</ul>
     {% endif %}
